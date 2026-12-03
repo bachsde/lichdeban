@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cài đặt Lịch để bàn</title>
+<style>
+  :root { --ink:#1b1b1b; --muted:#6b6b6b; --line:#d9d9d9; --bg:#f6f5f2; --card:#fff; --accent:#111; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--accent); background: var(--accent); color: #fff;
+           border-radius: 8px; padding: 11px 14px; cursor: pointer; width: 100%; }
+  button.ghost { background: #fff; color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .row > * { flex: 1; }
+  label { display:block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+  input { font: inherit; width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+  #status { font-size: 14px; margin-top: 10px; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#bbb; margin-right:6px; vertical-align:middle; }
+  .on .dot { background:#1a7f37; }
+  #clock { font-variant-numeric: tabular-nums; font-size: 15px; }
+  #log { font: 12px/1.45 ui-monospace, Consolas, monospace; background:#111; color:#e8e8e8; border-radius: 8px;
+         padding: 10px; height: 160px; overflow-y: auto; white-space: pre-wrap; }
+  .warn { font-size: 13px; color: #8a4b00; background:#fff4e0; border:1px solid #f1d49a; border-radius:8px; padding:10px; display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lịch để bàn</h1>
+  <div class="sub">Bấm RST trên màn hình, sau đó bấm Kết nối trong vòng 3 phút.</div>
+
+  <div id="nosupport" class="warn">
+    Trình duyệt này không hỗ trợ Web Bluetooth. Hãy dùng Chrome hoặc Edge trên Windows, macOS hay Android.
+    Trên iPhone, dùng app trình duyệt <b>Bluefy</b>, hoặc app <b>LightBlue</b> / <b>nRF Connect</b> để gửi lệnh bằng chữ.
+  </div>
+
+  <div class="card">
+    <h2>Kết nối</h2>
+    <button id="btnConnect">Kết nối Bluetooth "LichDeBan"</button>
+    <div id="status"><span class="dot"></span><span id="statusText">Chưa kết nối</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Ngày giờ</h2>
+    <div id="clock">—</div>
+    <div class="row">
+      <button id="btnTime" disabled>Gửi giờ của máy này</button>
+    </div>
+    <label for="manual">Hoặc đặt tay (giờ Việt Nam)</label>
+    <div class="row">
+      <input id="manual" type="datetime-local" step="1">
+      <button id="btnManual" class="ghost" disabled style="flex:0 0 90px">Đặt</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>WiFi (tự lấy giờ mỗi ngày lúc 0h)</h2>
+    <label for="ssid">Tên WiFi</label>
+    <input id="ssid" autocomplete="off" placeholder="Tên mạng 2.4 GHz">
+    <label for="pass">Mật khẩu</label>
+    <input id="pass" type="password" autocomplete="off">
+    <div class="row">
+      <button id="btnWifi" disabled>Lưu WiFi</button>
+      <button id="btnSync" class="ghost" disabled>Lấy giờ qua WiFi</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Vị trí (thời tiết, mặt trời mọc / lặn)</h2>
+    <div class="row">
+      <input id="lat" inputmode="decimal" placeholder="Vĩ độ, vd 10.03">
+      <input id="lon" inputmode="decimal" placeholder="Kinh độ, vd 105.78">
+    </div>
+    <div class="row">
+      <button id="btnGeo" class="ghost" disabled>Lấy vị trí máy này</button>
+      <button id="btnLoc" disabled>Lưu vị trí</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Ngày riêng (giỗ, sinh nhật, kỷ niệm)</h2>
+    <div class="row">
+      <select id="evType" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff">
+        <option value="S">Dương lịch</option>
+        <option value="L">Âm lịch</option>
+      </select>
+      <input id="evDay" type="number" min="1" max="31" placeholder="Ngày" style="flex:0 0 80px">
+      <input id="evMonth" type="number" min="1" max="12" placeholder="Tháng" style="flex:0 0 80px">
+    </div>
+    <label for="evName">Tên</label>
+    <input id="evName" maxlength="40" placeholder="vd: Giỗ ông nội">
+    <div class="row">
+      <button id="btnEvAdd" disabled>Thêm</button>
+      <button id="btnEvList" class="ghost" disabled>Xem danh sách</button>
+    </div>
+    <label for="evDel">Xoá theo số thứ tự (xem trong danh sách)</label>
+    <div class="row">
+      <input id="evDel" type="number" min="1" placeholder="Số">
+      <button id="btnEvDel" class="ghost" disabled style="flex:0 0 90px">Xoá</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--ink)">
+      <input id="hol" type="checkbox" checked style="width:auto"> Hiện ngày lễ có sẵn
+    </label>
+  </div>
+
+  <div class="card">
+    <h2>Khác</h2>
+    <div class="row">
+      <button id="btnStatus" class="ghost" disabled>Trạng thái</button>
+      <button id="btnRedraw" class="ghost" disabled>Vẽ lại</button>
+      <button id="btnSleep" class="ghost" disabled>Xong</button>
+    </div>
+  </div>
+
+  <div id="log"></div>
+</main>
+
+<script>
+const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_RX      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_TX      = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+let device = null, rxChar = null, rxText = '';
+const rxDecoder = new TextDecoder();
+const $ = id => document.getElementById(id);
+const actionIds = ['btnTime','btnManual','btnWifi','btnSync','btnGeo','btnLoc','btnEvAdd','btnEvList','btnEvDel','btnStatus','btnRedraw','btnSleep'];
+
+function log(msg) {
+  const el = $('log');
+  el.textContent += msg + '\n';
+  el.scrollTop = el.scrollHeight;
+}
+
+function setConnected(on, name) {
+  document.getElementById('status').className = on ? 'on' : '';
+  $('statusText').textContent = on ? 'Đã kết nối: ' + name : 'Chưa kết nối';
+  actionIds.forEach(id => $(id).disabled = !on);
+  $('btnConnect').textContent = on ? 'Ngắt kết nối' : 'Kết nối Bluetooth "LichDeBan"';
+}
+
+// Ghi theo tung goi 20 byte de chac chan voi moi thiet bi
+let writeQueue = Promise.resolve();
+function send(cmd) {
+  if (!rxChar) return;
+  const data = new TextEncoder().encode(cmd + '\n');
+  log('> ' + (cmd.startsWith('P=') ? 'P=••••••' : cmd));
+  writeQueue = writeQueue.then(async () => {
+    for (let i = 0; i < data.length; i += 20) {
+      await rxChar.writeValueWithResponse(data.slice(i, i + 20));
+    }
+  }).catch(e => log('Lỗi gửi: ' + e.message));
+  return writeQueue;
+}
+
+async function connect() {
+  if (device && device.gatt.connected) { device.gatt.disconnect(); return; }
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ name: 'LichDeBan' }, { services: [NUS_SERVICE] }],
+      optionalServices: [NUS_SERVICE]
+    });
+    device.addEventListener('gattserverdisconnected', () => { rxChar = null; setConnected(false); log('Đã ngắt kết nối'); });
+    log('Đang kết nối ' + device.name + '...');
+    const server = await device.gatt.connect();
+    const svc = await server.getPrimaryService(NUS_SERVICE);
+    rxChar = await svc.getCharacteristic(NUS_RX);
+    const tx = await svc.getCharacteristic(NUS_TX);
+    await tx.startNotifications();
+    tx.addEventListener('characteristicvaluechanged', ev => {
+      rxText += rxDecoder.decode(ev.target.value, { stream: true });   // giu ky tu UTF-8 bi cat giua 2 goi
+      let i;
+      while ((i = rxText.indexOf('\n')) >= 0) {
+        log('< ' + rxText.slice(0, i));
+        rxText = rxText.slice(i + 1);
+      }
+    });
+    setConnected(true, device.name);
+    // Tu dong gui gio cua may khi vua ket noi
+    await send('T=' + Math.floor(Date.now() / 1000));
+  } catch (e) {
+    log('Lỗi: ' + e.message);
+  }
+}
+
+$('btnConnect').onclick = connect;
+$('btnTime').onclick   = () => send('T=' + Math.floor(Date.now() / 1000));
+$('btnManual').onclick = () => {
+  const v = $('manual').value;               // "2026-12-01T21:15" hoac co giay
+  if (!v) return;
+  let s = v.replace('T', ' ');
+  if (s.length === 16) s += ':00';
+  send('D=' + s);
+};
+$('btnWifi').onclick = async () => {
+  const ssid = $('ssid').value.trim();
+  if (!ssid) { log('Nhập tên WiFi trước'); return; }
+  await send('W=' + ssid);
+  await send('P=' + $('pass').value);
+};
+$('btnSync').onclick   = () => send('S');
+$('btnLoc').onclick = () => {
+  const la = parseFloat($('lat').value.replace(',', '.'));
+  const lo = parseFloat($('lon').value.replace(',', '.'));
+  if (isNaN(la) || isNaN(lo)) { log('Nhập vĩ độ và kinh độ'); return; }
+  send('L=' + la.toFixed(4) + ',' + lo.toFixed(4));
+};
+$('btnGeo').onclick = () => {
+  if (!navigator.geolocation) { log('Máy này không hỗ trợ lấy vị trí'); return; }
+  log('Đang lấy vị trí...');
+  navigator.geolocation.getCurrentPosition(p => {
+    $('lat').value = p.coords.latitude.toFixed(4);
+    $('lon').value = p.coords.longitude.toFixed(4);
+    $('btnLoc').onclick();
+  }, e => log('Không lấy được vị trí: ' + e.message), { enableHighAccuracy: false, timeout: 15000 });
+};
+$('btnEvAdd').onclick = () => {
+  const t = $('evType').value, d = parseInt($('evDay').value), m = parseInt($('evMonth').value);
+  const name = $('evName').value.trim().replace(/[\r\n]/g, ' ');
+  if (!d || !m || !name) { log('Nhập đủ ngày, tháng và tên'); return; }
+  if (d < 1 || d > (t === 'L' ? 30 : 31) || m < 1 || m > 12) { log('Ngày / tháng không hợp lệ'); return; }
+  send('E+=' + t + ',' + d + ',' + m + ',' + name);
+  $('evName').value = '';
+};
+$('btnEvList').onclick = () => send('E?');
+$('btnEvDel').onclick = () => {
+  const n = parseInt($('evDel').value);
+  if (!n) { log('Nhập số thứ tự cần xoá'); return; }
+  send('E-=' + n);
+};
+$('hol').onchange = () => { if (rxChar) send('H=' + ($('hol').checked ? 1 : 0)); };
+$('btnStatus').onclick = () => send('?');
+$('btnRedraw').onclick = () => send('R');
+$('btnSleep').onclick  = () => send('X');
+
+// Dong ho cua may nay
+function tick() {
+  const d = new Date();
+  $('clock').textContent = 'Giờ máy này: ' + d.toLocaleString('vi-VN', { hour12: false });
+}
+setInterval(tick, 1000); tick();
+
+if (!navigator.bluetooth) {
+  $('nosupport').style.display = 'block';
+  $('btnConnect').disabled = true;
+}
+</script>
+</body>
+</html>
